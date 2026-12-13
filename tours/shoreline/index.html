@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shoreline House — Interactive Tour</title>
+<meta name="claude:search" content="Interactive property tour of Shoreline House, a two-storey beachfront home. Start at the exterior, open the ground or first floor plan, tap a room and drag to look around it in 360 degrees. Sixteen photoreal rooms and six outdoor spots, from the street to the dunes, linked by doorways. Also called a virtual tour or walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f3ebe1;--ink:#1f2024;--terra:#d6704e;--glass:rgba(24,24,27,.52);--line:rgba(255,255,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#141414;color:#fff;font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#bg{position:absolute;inset:-10%;background:#15161a url(i/extw_s.jpg) center/cover no-repeat;filter:blur(26px) brightness(.5)}
+#frame{position:absolute;left:50%;top:50%}
+#pan{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+#pan.ease{transition:transform 1.3s cubic-bezier(.22,.7,.2,1)}
+#pan.mid{transition:transform .9s cubic-bezier(.45,.05,.2,1)}
+#pan.quick{transition:transform .38s cubic-bezier(.4,0,.2,1)}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:transform,opacity;pointer-events:none;-webkit-user-drag:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;z-index:4;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .6s ease;background:transparent}
+#vid.on{opacity:1;transition:opacity .12s linear}
+.ov{position:absolute;inset:0;z-index:6;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.ov.on{opacity:1}
+.ov.on .hit{pointer-events:auto}
+
+#pano{position:absolute;inset:0;width:100%;height:100%;z-index:3;opacity:0;pointer-events:none;transition:opacity .7s ease;will-change:opacity,transform}
+#pano.on{opacity:1}
+#ovPano{position:fixed;inset:0;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s ease;overflow:hidden}
+#ovPano.on{opacity:1}
+#ovPano.on .hit{pointer-events:auto}
+#ovPano .hs{left:0;top:0;will-change:transform}
+
+/* shade for legibility */
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.34) 0,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%)}
+
+/* floor bands on the exterior */
+.band{position:absolute;left:13.7%;width:73.2%;border-radius:6px;border:1.5px solid rgba(255,255,255,0);background:rgba(255,255,255,0);transition:background .35s ease,border-color .35s ease,box-shadow .35s ease;cursor:pointer}
+.band.hot{background:rgba(214,112,78,.20);border-color:rgba(255,255,255,.85);box-shadow:0 0 0 100vmax rgba(10,10,12,.28)}
+.band span{position:absolute;left:18px;top:14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;opacity:0;transition:opacity .3s;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.band.hot span{opacity:1}
+
+/* plan rooms */
+.room{position:absolute;border-radius:5px;border:1.5px solid rgba(255,255,255,0);background:rgba(255,255,255,0);transition:background .28s ease,border-color .28s ease;display:flex;align-items:center;justify-content:center;text-align:center}
+.room b{font-weight:600;font-size:clamp(8px,.62vw + 5px,13px);letter-spacing:.14em;text-transform:uppercase;line-height:1.25;padding:.42em .7em;border-radius:999px;background:rgba(22,22,25,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap;transition:background .28s ease,transform .28s ease}
+.room.go{cursor:pointer}
+.room.go b::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--terra);margin-right:.55em;vertical-align:.08em}
+.room.go:hover,.room.go.hot{background:rgba(214,112,78,.24);border-color:rgba(255,255,255,.9)}
+.room.go:hover b,.room.go.hot b{background:var(--terra);transform:scale(1.06)}
+.room.go:hover b::before,.room.go.hot b::before{background:#fff}
+.room.na b{background:rgba(22,22,25,.34);color:rgba(255,255,255,.72);font-weight:500}
+.room.sm b{font-size:clamp(7px,.5vw + 4px,11px);letter-spacing:.1em;padding:.36em .55em}
+
+/* door hotspots */
+.hs{position:absolute;width:0;height:0}
+.hs button{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);background:rgba(22,22,25,.38);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:background .25s,transform .25s}
+.hs button::before{content:"";position:absolute;inset:14px;border-radius:50%;background:#fff;transition:background .25s}
+.hs button::after{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:ping 2.6s cubic-bezier(.2,.6,.3,1) infinite}
+.hs:hover button{background:var(--terra);transform:scale(1.08)}
+.hs i{position:absolute;left:34px;top:-15px;font-style:normal;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;padding:.5em .85em;border-radius:999px;background:rgba(22,22,25,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+.hs.left i{left:auto;right:34px}
+@keyframes ping{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
+
+/* chrome */
+.ui{position:fixed;z-index:5;opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s ease}
+.ui.on{opacity:1;pointer-events:auto}
+#logo{position:fixed;z-index:6;left:max(22px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));height:58px;pointer-events:none;filter:drop-shadow(0 1px 10px rgba(0,0,0,.35))}
+#nav{right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+#nav button{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;padding:.72em 1.15em;border-radius:999px;color:rgba(255,255,255,.78);transition:background .25s,color .25s}
+#nav button:hover{color:#fff}
+#nav button.cur{background:#fff;color:var(--ink)}
+#nav .s{display:none}
+
+#arrive{left:0;right:0;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 34px));text-align:center;transform:translateY(8px)}
+#arrive.on{transform:none}
+#arrive h1{font-weight:500;font-size:clamp(30px,4.6vw,60px);letter-spacing:-.01em;line-height:1.05;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+#arrive p{margin-top:.7em;font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:rgba(255,255,255,.86)}
+#enter{margin-top:26px;display:inline-flex;align-items:center;gap:.9em;font-size:12px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;padding:1.05em 2.1em 1.05em 2.3em;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(22,22,25,.3);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,color .3s,border-color .3s}
+#enter:hover{background:#fff;color:var(--ink);border-color:#fff}
+#enter svg{width:16px;height:16px;animation:nudge 2.2s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+#floors{left:0;right:0;bottom:max(6vh,calc(env(safe-area-inset-bottom) + 28px));display:flex;flex-direction:column;align-items:center;gap:16px}
+#floors p{font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:rgba(255,255,255,.86)}
+#floors div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+.card{min-width:min(250px,42vw);text-align:left;padding:16px 20px 17px;border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);transition:background .3s,border-color .3s,transform .3s}
+.card strong{display:block;font-weight:500;font-size:20px;letter-spacing:-.005em}
+.card small{display:block;margin-top:5px;font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.4}
+.card:hover,.card.hot{background:rgba(214,112,78,.92);border-color:rgba(255,255,255,.6);transform:translateY(-2px)}
+.card:hover small,.card.hot small{color:#fff}
+
+#info{left:max(22px,env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px));max-width:min(560px,calc(100vw - 44px))}
+#info .k{font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:rgba(255,255,255,.8)}
+#info h2{font-weight:500;font-size:clamp(26px,3.2vw,42px);letter-spacing:-.01em;line-height:1.1;margin-top:.18em;text-shadow:0 2px 20px rgba(0,0,0,.4)}
+#info .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.pill{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.78em 1.15em;border-radius:999px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);transition:background .25s,color .25s,border-color .25s;white-space:nowrap}
+.pill:hover{background:#fff;color:var(--ink);border-color:#fff}
+.pill.back{background:#fff;color:var(--ink);border-color:#fff}
+.pill.back:hover{background:var(--terra);color:#fff;border-color:var(--terra)}
+.pill.back svg{width:13px;height:13px;margin-right:.6em;vertical-align:-.12em}
+#info .to{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-right:2px}
+#hint{left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;padding:.9em 1.4em;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);white-space:nowrap}
+
+#splash{position:fixed;inset:0;z-index:20;background:var(--cream);display:flex;align-items:center;justify-content:center;transition:opacity .9s ease}
+#splash img{width:min(300px,56vw);animation:breathe 2.4s ease-in-out infinite}
+#splash.off{opacity:0;pointer-events:none}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+
+@media (max-width:640px){
+  #logo{height:42px}
+  #nav button{padding:.7em .85em;font-size:10.5px;letter-spacing:.1em}
+  #nav .l{display:none}#nav .s{display:inline}
+  #floors div{flex-direction:column;align-items:stretch;gap:10px}.card{padding:13px 15px 14px}.card strong{font-size:17px}.card small{font-size:11.5px}
+  .pill{font-size:10.5px;padding:.78em 1em}
+  .hs i{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hs button::after,#enter svg,#splash img{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="frame">
+    <div id="pan">
+      <img class="layer" id="la" alt="" draggable="false">
+      <img class="layer" id="lb" alt="" draggable="false">
+      <div class="ov" id="ovFloors">
+        <div class="band hit" data-f="f" style="top:24.1%;height:26.0%"><span>First Floor</span></div>
+        <div class="band hit" data-f="g" style="top:50.1%;height:26.7%"><span>Ground Floor</span></div>
+      </div>
+      <div class="ov" id="ovPlan"></div>
+      <div class="ov" id="ovRoom"></div>
+    </div>
+    <video id="vid" muted playsinline preload="auto" disablepictureinpicture></video>
+  </div>
+  <canvas id="pano"></canvas>
+</div>
+<div id="ovPano"></div>
+<div id="shade"></div>
+<img id="logo" src="i/logo.png" alt="Step Inside Visual">
+
+<nav class="ui" id="nav" aria-label="Tour sections">
+  <button data-go="ext">Exterior</button>
+  <button data-go="g"><span class="l">Ground Floor</span><span class="s">Ground</span></button>
+  <button data-go="f"><span class="l">First Floor</span><span class="s">First</span></button>
+</nav>
+
+<section class="ui" id="arrive">
+  <h1>Shoreline House</h1>
+  <p>Interactive property tour</p>
+  <button id="enter">Enter <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+</section>
+
+<section class="ui" id="floors">
+  <p>Choose where to start</p>
+  <div>
+    <button class="card" data-f="g"><strong>Ground Floor</strong><small>Rumpus, two bedrooms, bathroom, laundry, garage, terrace and pool</small></button>
+    <button class="card" data-f="f"><strong>First Floor</strong><small>Living, dining, kitchen, master suite, study, ocean balcony</small></button>
+    <button class="card" data-f="front"><strong>Outside</strong><small>Front, side paths, terrace, pool and dunes</small></button>
+  </div>
+</section>
+
+<section class="ui" id="info">
+  <div class="k" id="infoK"></div>
+  <h2 id="infoH"></h2>
+  <div class="row" id="infoRow"></div>
+</section>
+<div class="ui" id="hint">Drag to look around</div>
+
+<div id="splash"><img src="i/logo_dark.png" alt="Step Inside Visual"></div>
+
+<script>
+"use strict";
+/* ---------- data ---------- */
+const PLAN = {
+  g:{name:"Ground Floor", img:"i/plan_g.jpg"},
+  f:{name:"First Floor",  img:"i/plan_f.jpg"}
+};
+// r = [x0,y0,x1,y1] as fractions of the plan image. e = where the 360 camera stands (plan metres, x east, y north). yaw = first view (0 east, 90 south, 180 west, 270 north).
+// c = connected rooms as [room, x, y, label]: the doorway (or the next room's standing spot when the rooms are open to each other) the hotspot sits on.
+// vy = the yaw whose 360 view faces the same way as the footage camera in that room (every clip that starts or ends in a room uses one pose there).
+//      Arriving with footage drops in at vy instead of yaw; leaving with footage turns to vy first. Remove vy to use yaw.
+const ROOMS = {
+  entry:{n:"Entry", f:"g", r:[0.4991,0.6237,0.5516,0.8303], sm:1, e:[9.40,1.50], yaw:270.0, c:[["hall",8.85,6.50],["bathroom",10.30,5.59],["laundry",10.30,2.59],["living",8.00,0.65,"Upstairs"],["front",9.35,0.05,"Outside"]]},
+  hall:{n:"Hall", f:"g", r:[0.3641,0.5837,0.6359,0.6203], sm:1, e:[8.85,7.05], yaw:180.0, c:[["entry",8.85,6.50],["garage",6.61,6.50],["rumpus",3.50,7.70],["bed2",7.41,7.70],["bed3",11.16,7.70]]},
+  garage:{n:"Garage", f:"g", r:[0.3641,0.6237,0.4972,0.8303], e:[3.90,3.40], yaw:180.0, c:[["hall",6.61,6.50],["front",3.60,0.05,"Driveway"]]},
+  rumpus:{n:"Rumpus", f:"g", r:[0.3641,0.4137,0.4859,0.5803], e:[6.00,8.20], yaw:225.0, c:[["hall",3.50,7.70],["terrace",3.50,12.90]]},
+  bed2:{n:"Bedroom 2", s:"Bed 2", f:"g", r:[0.4878,0.4137,0.5553,0.5803], e:[7.70,8.60], yaw:270.0, c:[["hall",7.41,7.70],["terrace",8.65,12.90]]},
+  bed3:{n:"Bedroom 3", s:"Bed 3", f:"g", r:[0.5572,0.4137,0.6359,0.5803], e:[11.30,8.80], yaw:315.0, c:[["hall",11.16,7.70],["terrace",12.75,12.90]]},
+  bathroom:{n:"Bathroom", s:"Bath", f:"g", r:[0.5534,0.6237,0.6359,0.7237], e:[12.20,4.63], yaw:0.0, c:[["entry",10.30,5.59]]},
+  laundry:{n:"Laundry", f:"g", r:[0.5534,0.7270,0.6359,0.8303], e:[12.00,1.83], yaw:0.0, c:[["entry",10.30,2.59],["side_e",14.90,2.35,"Outside"]]},
+  living:{n:"Living", f:"f", r:[0.4484,0.4970,0.5459,0.6803], e:[9.20,7.70], yaw:180.0, c:[["dining",9.95,7.50],["kitchen",9.30,4.70],["master",4.70,5.39],["study",5.41,4.70],["balcony",7.35,10.38],["entry",8.00,4.65,"Downstairs"]]},
+  dining:{n:"Dining", f:"f", r:[0.5459,0.4970,0.6359,0.6803], e:[12.30,5.60], yaw:270.0, c:[["living",9.95,7.50],["kitchen",12.35,4.70],["balcony",12.35,10.38]]},
+  kitchen:{n:"Kitchen", f:"f", r:[0.5216,0.6837,0.6359,0.8303], e:[11.70,1.88], yaw:90.0, c:[["living",9.30,4.70],["dining",12.35,4.70]]},
+  master:{n:"Master bedroom", s:"Master", f:"f", r:[0.3641,0.4970,0.4466,0.6803], e:[3.75,6.40], yaw:225.0, c:[["living",4.70,5.39],["balcony",2.45,10.38],["robe",3.76,4.70]]},
+  ensuite:{n:"Ensuite", f:"f", r:[0.3641,0.6837,0.4166,0.8303], e:[1.70,2.05], yaw:270.0, c:[["robe",3.10,0.99]]},
+  robe:{n:"Walk-in robe", s:"Robe", f:"f", r:[0.4184,0.6837,0.4466,0.8303], sm:1, e:[3.90,1.05], yaw:270.0, c:[["master",3.76,4.70],["ensuite",3.10,0.99]]},
+  study:{n:"Study", f:"f", r:[0.4484,0.6837,0.4972,0.8303], e:[6.20,3.40], yaw:90.0, c:[["living",5.41,4.70]]},
+  balcony:{n:"Balcony", f:"f", r:[0.3594,0.4053,0.6406,0.4887], e:[7.50,11.80], yaw:270.0, c:[["living",7.35,10.38],["dining",12.35,10.38],["master",2.45,10.38]]},
+  front:{n:"Front of house", s:"Front", f:"g", o:1, r:[0.3125,0.8420,0.6875,0.9980], e:[8.00,-3.60], yaw:270.0, c:[["entry",9.35,-0.05,"Front door"],["garage",3.60,-0.05,"Garage"],["side_e",16.30,0.40],["side_w",-1.30,0.40]]},
+  side_e:{n:"East side path", s:"Side", f:"g", o:1, r:[0.6425,0.4053,0.6875,0.8387], sm:1, e:[16.30,4.60], yaw:240.0, c:[["laundry",15.05,2.35],["front",15.60,-2.00],["terrace",14.20,14.60]]},
+  side_w:{n:"West side path", s:"Side", f:"g", o:1, r:[0.3125,0.4053,0.3575,0.8387], sm:1, e:[-1.30,6.50], yaw:300.0, c:[["front",-0.60,-2.00],["terrace",0.80,14.60]]},
+  terrace:{n:"Terrace", f:"g", o:1, r:[0.3594,0.2553,0.6406,0.4053], e:[5.60,15.50], yaw:270.0, c:[["rumpus",3.50,13.05],["bed2",8.65,13.05],["bed3",12.75,13.05],["pool",9.50,16.90],["side_e",16.30,11.00],["side_w",-1.30,11.00]]},
+  pool:{n:"Lap pool", s:"Pool", f:"g", o:1, r:[0.3969,0.1620,0.6031,0.2553], e:[9.50,16.90], yaw:270.0, c:[["terrace",5.60,15.50],["dunes",7.50,22.50]]},
+  dunes:{n:"Dunes", f:"g", o:1, r:[0.3125,0.0020,0.6875,0.1520], e:[7.50,24.20], yaw:90.0, c:[["pool",13.60,18.90]]}
+};
+const linksOf = k => ROOMS[k].c.map(c=>c[0]).filter(t=>ROOMS[t]);
+const LABELS = {g:[],f:[]};
+// real footage between views; "a>b" plays forward, the reverse pair plays the _r file
+const CLIPS = {};
+const AV="";
+const panoOf = k => "p/"+k+".jpg"+AV;
+function clipFor(a,b){ if(CLIPS[a+">"+b]) return "v/"+CLIPS[a+">"+b]+".mp4"+AV; if(CLIPS[b+">"+a]) return "v/"+CLIPS[b+">"+a]+"_r.mp4"+AV; return null; }
+const imgOf = v => v==="ext" ? "i/extw.jpg"+AV : PLAN[v] ? PLAN[v].img+AV : "i/"+v+".jpg"+AV;
+
+/* ---------- elements ---------- */
+const $ = s => document.querySelector(s);
+const stage=$("#stage"), frame=$("#frame"), pan=$("#pan"), vid=$("#vid");
+let front=$("#la"), back=$("#lb");
+const ovFloors=$("#ovFloors"), ovPlan=$("#ovPlan"), ovRoom=$("#ovRoom");
+const nav=$("#nav"), arrive=$("#arrive"), floors=$("#floors"), info=$("#info"), hint=$("#hint");
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ---------- frame sizing (16:9 "cover") and pan ---------- */
+let FW=0, FH=0, VW=0, VH=0, zoom=1, px=0, py=0;
+function layout(){
+  VW=innerWidth; VH=innerHeight;
+  FW=Math.max(VW, VH*16/9); FH=FW*9/16;
+  frame.style.width=FW+"px"; frame.style.height=FH+"px";
+  frame.style.marginLeft=(-FW/2)+"px"; frame.style.marginTop=(-FH/2)+"px";
+  applyPan();
+}
+function clampPan(){ const mx=Math.max(0,(FW*zoom-VW)/2), my=Math.max(0,(FH*zoom-VH)/2); px=Math.max(-mx,Math.min(mx,px)); py=Math.max(-my,Math.min(my,py)); }
+function applyPan(){ clampPan(); pan.style.transform="translate3d("+px+"px,"+py+"px,0) scale("+zoom+")"; }
+/* exterior: the photo is taken from the street, so the whole house sits in frame with margin; the buyer can zoom in and out.
+   EXT_IN is where the older, closer exterior view (the first frame of the floor fly-in footage) sits inside it. */
+const EXT_MAX=2.6, EXT_IN={z:1/.615,cx:.4995,cy:.3745};
+function extMin(){ return Math.min(1, VW/(.93*FW)); }                      // never further out than the house plus its side fences
+function extClose(){ const z=EXT_IN.z; return [z,(.5-EXT_IN.cx)*FW*z,(.5-EXT_IN.cy)*FH*z]; }
+function zoomAt(z,sx,sy){ z=Math.max(extMin(),Math.min(EXT_MAX,z)); const qx=(sx-VW/2-px)/zoom, qy=(sy-VH/2-py)/zoom; pan.classList.remove("ease","quick","mid"); zoom=z; px=sx-VW/2-z*qx; py=sy-VH/2-z*qy; applyPan(); }
+function setPan(z,x,y,cls){ pan.classList.remove("ease","quick","mid"); if(cls) pan.classList.add(cls); zoom=z; px=x; py=y; applyPan(); }
+addEventListener("resize",()=>{ const wasMin=zoom<=extMin()+1e-6; layout(); if(view.id==="ext"||view.id==="arrive"){ zoom=wasMin?extMin():Math.max(extMin(),Math.min(EXT_MAX,zoom)); applyPan(); } panoResize(); }); addEventListener("orientationchange",()=>setTimeout(()=>{ layout(); panoResize(); },250));
+
+let drag=null, moved=false, hintSeen=false;
+const touches=new Map(); let pinch=null;
+// a pointer that was already down when a move started, or went down during one, does nothing until it is lifted
+const inert=new Set();
+function dropPointers(){ touches.forEach((_,id)=>inert.add(id)); touches.clear(); if(drag){ try{stage.releasePointerCapture(drag.id)}catch(_){} } drag=null; pinch=null; P.vy=P.vp=0; }
+stage.addEventListener("pointerdown",e=>{ inert.delete(e.pointerId); if(busy){ inert.add(e.pointerId); return; } if(e.button>0) return; touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if((P.on||view.id==="ext") && touches.size===2){ const t=[...touches.values()]; pinch={d:Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]),f:P.f,z:zoom}; drag=null; moved=true; return; }
+  drag={x:e.clientX,y:e.clientY,px,py,id:e.pointerId,yaw:P.yaw,pitch:P.pitch,lx:e.clientX,ly:e.clientY,lt:performance.now()}; moved=false; P.vy=P.vp=0; });
+addEventListener("pointermove",e=>{
+  if(busy||inert.has(e.pointerId)) return;
+  if(touches.has(e.pointerId)) touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch && P.on && touches.size===2){ const t=[...touches.values()]; const d=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]); P.f=pinch.f*d/Math.max(1,pinch.d); clampF(); draw(); return; }
+  if(pinch && !P.on && view.id==="ext" && touches.size===2){ const t=[...touches.values()]; const d=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]); zoomAt(pinch.z*d/Math.max(1,pinch.d),(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2); return; }
+  if(!drag||e.pointerId!==drag.id) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(!moved && Math.hypot(dx,dy)<6) return; if(!moved){ moved=true; pan.classList.remove("ease","quick"); try{stage.setPointerCapture(drag.id)}catch(_){} if(view.room){ hintSeen=true; hint.classList.remove("on"); } }
+  if(P.on){ const now=performance.now(), dt=Math.max(1,now-drag.lt), k=1/(P.f*D2R);
+    P.vy=.6*P.vy+.4*(-(e.clientX-drag.lx)*k/dt); P.vp=.6*P.vp+.4*((e.clientY-drag.ly)*k/dt); P.vy=Math.max(-.22,Math.min(.22,P.vy)); P.vp=Math.max(-.12,Math.min(.12,P.vp)); drag.lx=e.clientX; drag.ly=e.clientY; drag.lt=now;
+    P.yaw=drag.yaw-dx*k; P.pitch=Math.max(-80,Math.min(80,drag.pitch+dy*k)); draw(); return; }
+  px=drag.px+dx; py=drag.py+dy; applyPan(); });
+function endDrag(e){ if(e){ touches.delete(e.pointerId); if(inert.delete(e.pointerId)){ moved=true; setTimeout(()=>moved=false,0); return; } }   // lifting an inert pointer does nothing, and clicks nothing
+  if(touches.size<2) pinch=null;
+  if(drag && P.on && moved && performance.now()-drag.lt<90) glide(); else P.vy=P.vp=0;
+  drag=null; setTimeout(()=>moved=false,0); }
+addEventListener("pointerup",endDrag); addEventListener("pointercancel",endDrag);
+// a drag must not fire the click underneath it
+stage.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); } },true);
+stage.addEventListener("wheel",e=>{ if(!P.on){ if(view.id!=="ext"||busy) return; e.preventDefault(); zoomAt(zoom*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY); return; } e.preventDefault(); P.f*=Math.exp(-e.deltaY*.0012); clampF(); draw(); },{passive:false});
+
+/* ---------- 360 viewer: one equirectangular photo per room, drawn by a small WebGL shader ---------- */
+const cv=$("#pano"), ovPano=$("#ovPano");
+const D2R=Math.PI/180, HF=Math.tan(47.5*D2R);
+const P={on:false,yaw:0,pitch:0,f:800,dpr:1,key:null,hs:[],vy:0,vp:0,gl:null};
+let gl=null,uB,uF,uR;
+function glInit(){
+  try{ gl=cv.getContext("webgl",{antialias:false,alpha:false})||cv.getContext("experimental-webgl"); }catch(_){ gl=null; }
+  if(!gl||(gl.isContextLost&&gl.isContextLost())){ gl=null; return; }
+  const sh=(t,src)=>{ const o=gl.createShader(t); gl.shaderSource(o,src); gl.compileShader(o); return o; };
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,"#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D t;uniform mat3 b;uniform float f;uniform vec2 r;void main(){vec2 s=gl_FragCoord.xy-r*.5;vec3 d=normalize(b*vec3(s.x,s.y,f));float u=atan(d.y,d.x)/6.28318530718;float v=.5-asin(clamp(d.z,-1.,1.))/3.14159265359;gl_FragColor=texture2D(t,vec2(u,v));}"));
+  gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) gl=null;
+  else{ gl.useProgram(pr); const bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const a=gl.getAttribLocation(pr,"p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    uB=gl.getUniformLocation(pr,"b"); uF=gl.getUniformLocation(pr,"f"); uR=gl.getUniformLocation(pr,"r");
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); }
+}
+glInit();
+// the graphics context can be taken away (GPU reset, tab in the background on a phone): the tour carries on as it does without WebGL,
+// the room on screen falls back to its still, and the 360 view comes back for the next room once the context is restored
+// A move that sees the context lost is latched (lostMove) and always finishes on a still with the 360 view kept hidden, even if the context
+// comes back before the move ends: the 360 view returns on the next move. goRoom is the room a move is bringing the 360 view into,
+// lostCover the still being put in place after a loss, leaving is set while the 360 view is fading away over a still or the plan.
+let goRoom=null, lostCover=null, lostMove=false, leaving=false, staged=false, onLostFade=null;
+const glOK=()=>!!gl&&!lostMove;
+cv.addEventListener("webglcontextlost",e=>{ e.preventDefault(); gl=null; P.key=null; staged=false;
+  if(busy){ lostMove=true; if(onLostFade) onLostFade();
+    if(lostCover) return;
+    if(goRoom) lostCover=toStill(goRoom);                                              // the room being entered: its still goes in underneath straight away
+    else if(leaving){ panoHide(); cv.getAnimations().forEach(a=>a.cancel()); }         // already fading away: just gone, the incoming picture carries on
+    else if(cv.classList.contains("on")&&ROOMS[view.id]){ ovPano.classList.remove("on"); lostCover=toStill(view.id,cancelWait?1.07:1); } }   // still looking at the room being left (or waiting on Loading): its still takes over
+  else if(P.on&&ROOMS[view.id]){ busy=true; P.on=false; dropPointers(); ovPano.classList.remove("on"); toStill(view.id).then(()=>{ busy=false; }); } });   // idle in a room: a move cannot start until the still is in place
+cv.addEventListener("webglcontextrestored",()=>{ P.key=null; glInit(); });
+const f0=()=>(FW/2)/HF, fc=()=>Math.max(VW,VH)/2/HF;                 // focal length (px): matching the still, and the settled wide view
+function clampF(){ const m=Math.max(VW,VH)/2; P.f=Math.max(m/Math.tan(56*D2R),Math.min(m/Math.tan(22*D2R),P.f)); }
+function basis(){ const y=P.yaw*D2R,p=P.pitch*D2R,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p); return {F:[cp*cy,cp*sy,sp],R:[-sy,cy,0],U:[-sp*cy,-sp*sy,cp]}; }
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function draw(){
+  P.yaw=(P.yaw%360+360)%360; if(!gl||!P.key) return; const B=basis();
+  gl.viewport(0,0,cv.width,cv.height); gl.uniformMatrix3fv(uB,false,[B.R[0],B.R[1],B.R[2],B.U[0],B.U[1],B.U[2],B.F[0],B.F[1],B.F[2]]);
+  gl.uniform1f(uF,P.f*P.dpr); gl.uniform2f(uR,cv.width,cv.height); gl.drawArrays(gl.TRIANGLES,0,3);
+  for(const h of P.hs){ const z=dot(h.d,B.F); let show=z>.2, x=0, y=0;
+    if(show){ x=VW/2+P.f*dot(h.d,B.R)/z; y=VH/2-P.f*dot(h.d,B.U)/z; show=x>-30&&x<VW+30&&y>-30&&y<VH+30; }
+    h.el.style.display=show?"":"none"; if(show){ h.el.style.transform="translate3d("+x.toFixed(1)+"px,"+y.toFixed(1)+"px,0)"; h.el.classList.toggle("left",x>VW*.6); } }
+}
+function panoResize(){ if(!gl||!P.key) return; if(staged) P.f=fc(); panoSize(); }   // a hidden or still-arriving view always sits at the settled focal length for the current screen
+function panoSize(){ P.dpr=Math.min(window.devicePixelRatio||1,2); const w=Math.round(VW*P.dpr), h=Math.round(VH*P.dpr); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } clampF(); draw(); }
+function tween(ms,fn){ if(reduce) ms=Math.min(ms,1); return new Promise(r=>{ const t0=performance.now(); const step=t=>{ const k=Math.min(1,Math.max(0,(t-t0)/ms)); fn(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2); if(k<1) requestAnimationFrame(step); else r(); }; requestAnimationFrame(step); }); }
+let gliding=false;
+function glide(){ if(gliding||reduce) return; gliding=true; let last=performance.now();
+  const step=t=>{ const dt=Math.min(50,t-last); last=t; if(!P.on||drag||Math.hypot(P.vy,P.vp)<.002){ gliding=false; return; }
+    P.yaw+=P.vy*dt; P.pitch=Math.max(-80,Math.min(80,P.pitch+P.vp*dt)); const k=Math.exp(-dt/260); P.vy*=k; P.vp*=k; draw(); requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+async function panoLoad(k){
+  if(P.key===k) return true; const im=await preImg(panoOf(k)); if(!gl||!im||!im.naturalWidth) return false;
+  let src=im; const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if(im.naturalWidth>max){ const c=document.createElement("canvas"); c.width=max; c.height=max/2; c.getContext("2d").drawImage(im,0,0,c.width,c.height); src=c; }
+  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src); }catch(_){ return false; }
+  P.key=k; return true;
+}
+// Every way into a room ends on the 360 view's own picture: the view is posed at its final yaw / pitch / focal length while it is
+// still hidden (panoStage), the transition brings that exact picture in, and panoLive only switches the controls on. Nothing moves afterwards.
+async function panoStage(k,yaw){
+  if(!glOK()) return false; const R=ROOMS[k]; if(!(await panoLoad(k))||!glOK()) return false;
+  P.yaw=yaw==null?R.yaw:yaw; P.pitch=0; P.f=fc(); P.vy=P.vp=0;
+  ovPano.innerHTML=R.c.map(c=>'<div class="hs hit"><button data-to="'+c[0]+'" aria-label="Go to '+(c[3]||ROOMS[c[0]].n)+'"></button><i>'+(c[3]||ROOMS[c[0]].s||ROOMS[c[0]].n)+'</i></div>').join("");
+  P.hs=R.c.map((c,i)=>{ const dx=c[1]-R.e[0], dy=-(c[2]-R.e[1]), dz=-.38, l=Math.hypot(dx,dy,dz); return {to:c[0],d:[dx/l,dy/l,dz/l],el:ovPano.children[i]}; });
+  cv.getAnimations().forEach(a=>a.cancel()); cv.style.transform=""; cv.style.transformOrigin="";
+  staged=true; panoSize(); return true;
+}
+function panoShow(){ cv.style.transition="none"; cv.classList.add("on"); void cv.offsetWidth; cv.style.transition=""; }
+function panoLive(){ staged=false; P.f=fc(); panoSize(); panoShow(); ovPano.classList.add("on"); P.on=true; roomHint(); }
+function roomHint(){ if(!hintSeen){ hint.classList.add("on"); setTimeout(()=>hint.classList.remove("on"),3600); hintSeen=true; } }
+const EASE="cubic-bezier(.45,.05,.2,1)";
+// a still or plan → the 360 view: the outgoing picture scales away while the 360 view settles in
+async function panoIn(k,yaw,o){
+  o=Object.assign({dur:1050,outTo:1,origin:"50% 50%",inFrom:1,inDelay:0},o||{}); if(reduce){ o.outTo=o.inFrom=1; o.dur=400; o.inDelay=0; }
+  if(!(await panoStage(k,yaw))) return false;
+  const out=front; clearAnim(out); out.style.transformOrigin=o.origin;
+  const a=out.animate([{transform:"scale(1)"},{transform:"scale("+o.outTo+")"}],{duration:o.dur,easing:EASE,fill:"forwards"});
+  const b=cv.animate([{transform:"scale("+o.inFrom+")",opacity:0},{transform:"scale(1)",opacity:1}],{duration:o.dur-o.inDelay,delay:o.inDelay,easing:EASE,fill:"forwards"});
+  await Promise.all([a.finished,b.finished]).catch(()=>{});
+  if(!glOK()) return false;   // context lost on the way in: the still has taken over
+  panoShow(); b.cancel(); out.style.opacity=0; clearAnim(out); return true;
+}
+// 360 view → 360 view: a frozen copy of the room being left scales and fades away over the next room, already in its final pose
+const snap=document.createElement("canvas"); snap.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:3;opacity:0;pointer-events:none"; stage.appendChild(snap);
+async function panoSwap(k,yaw,o){
+  o=Object.assign({dur:1050,outTo:1.7,inFrom:1.1},o||{}); if(reduce){ o.outTo=o.inFrom=1; o.dur=400; }
+  draw(); snap.width=cv.width; snap.height=cv.height; try{ snap.getContext("2d").drawImage(cv,0,0); }catch(_){ return false; }
+  snap.style.opacity=1;
+  if(!(await panoStage(k,yaw))){ snap.style.opacity=0; return false; }
+  panoShow();
+  const a=snap.animate([{transform:"scale(1)",opacity:1},{transform:"scale("+o.outTo+")",opacity:0}],{duration:o.dur,easing:EASE,fill:"forwards"});
+  const b=cv.animate([{transform:"scale("+o.inFrom+")"},{transform:"scale(1)"}],{duration:o.dur,easing:EASE});
+  await Promise.all([a.finished,b.finished]).catch(()=>{});
+  const ok=glOK(); if(!ok) await a.finished.catch(()=>{});   // context lost on the way in: the frozen copy finishes fading over the still that has taken over
+  snap.style.opacity=0; a.cancel(); snap.width=snap.height=1; return ok;
+}
+// a room shown as a plain still (no WebGL, the context was lost, or its 360 photo failed to load): slightly zoomed so it can be dragged
+async function toStill(k,z){ panoHide(); cv.getAnimations().forEach(a=>a.cancel()); await setBack(imgOf(k)); clearAnim(front); clearAnim(back); back.style.opacity=1; front.style.opacity=0; swap(); setPan(z||1.07,0,0); }
+// wait for a room's 360 photo before moving into it, with a quiet "Loading" pill if that takes a moment. false only on a real failure.
+const loadPill=document.createElement("div"); loadPill.className="ui"; loadPill.setAttribute("role","status"); loadPill.textContent="Loading";
+loadPill.style.cssText="left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;padding:.9em 1.4em;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);white-space:nowrap"; document.body.appendChild(loadPill);
+loadPill.textContent="Loading \u00b7 Cancel"; loadPill.style.cursor="pointer"; loadPill.addEventListener("click",()=>{ if(cancelWait) cancelWait(); });
+let cancelWait=null;   // set while a move is waiting for a 360 photo: Escape, the Loading pill, the plan button or the top navigation call it
+async function panoReady(k){
+  const src=panoOf(k), t=setTimeout(()=>loadPill.classList.add("on"),350);
+  const im=await Promise.race([ready(preImg(src),12000),new Promise(r=>{ cancelWait=()=>r("cancel"); })]);
+  cancelWait=null; clearTimeout(t); loadPill.classList.remove("on");
+  if(im==="cancel") return "cancel";
+  const ok=!!(im&&im.naturalWidth); if(!ok) imgCache.delete(src);   // let a later visit try again
+  return ok;
+}
+// turn the shortest way to a yaw (350 → 10 is 20 degrees, not 340), levelling the view
+function turnTo(ty){ const y0=P.yaw, p0=P.pitch, dy=((ty-y0)%360+540)%360-180; if(Math.abs(dy)<.01&&Math.abs(p0)<.01) return Promise.resolve();
+  return tween(Math.min(900,350+Math.abs(dy)*4),t=>{ P.yaw=y0+dy*t; P.pitch=p0*(1-t); draw(); }); }   // only yaw and pitch: the focal length is left alone, so a resize during the turn is not undone
+function faceTo(d){ return turnTo(Math.atan2(d[1],d[0])/D2R); }
+// leave the 360 view: it scales and fades away over the next still
+async function panoOut(src,o){
+  o=Object.assign({dur:1000,outTo:1.5,inFrom:1.1,inTo:1,inOrigin:"50% 50%"},o||{}); if(reduce){ o.outTo=1; o.inFrom=o.inTo; o.dur=400; }
+  await setBack(src);
+  if(lostMove){ await lostCover; return dissolve(src,{dur:o.dur,inFrom:o.inFrom,inTo:o.inTo,inOrigin:o.inOrigin}); }   // context lost before the 360 view began to leave: the room's still stands in for it
+  const inn=back, ease="cubic-bezier(.45,.05,.2,1)"; clearAnim(front); clearAnim(inn);
+  inn.style.transformOrigin=o.inOrigin; inn.style.zIndex=3; inn.style.opacity=1; front.style.opacity=0;
+  const a=cv.animate([{transform:"scale(1)",opacity:1},{transform:"scale("+o.outTo+")",opacity:0}],{duration:o.dur,easing:ease,fill:"forwards"});
+  const b=inn.animate([{transform:"scale("+o.inFrom+")"},{transform:"scale("+o.inTo+")"}],{duration:o.dur,easing:ease,fill:"forwards"});
+  leaving=true; await Promise.all([a.finished,b.finished]).catch(()=>{}); await b.finished.catch(()=>{}); leaving=false;   // if the context is lost the 360 view simply goes; the incoming picture finishes its move
+  panoHide(); a.cancel(); clearAnim(inn); swap();
+}
+function panoHide(){ cv.style.transition="none"; cv.classList.remove("on"); void cv.offsetWidth; cv.style.transition=""; }
+addEventListener("keydown",e=>{ if(!P.on) return; const k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key]; if(!k) return; e.preventDefault();
+  const y0=P.yaw,p0=P.pitch; tween(260,t=>{ if(P.on){ P.yaw=y0+k[0]*t; P.pitch=Math.max(-80,Math.min(80,p0+k[1]*t)); draw(); } }); });
+
+/* ---------- preloading (so nothing loads mid-transition) ---------- */
+const imgCache=new Map(), clipCache=new Map();
+function preImg(src){ if(!imgCache.has(src)){ const im=new Image(); im.decoding="async"; im.src=src; imgCache.set(src,(im.decode?im.decode():new Promise(r=>im.onload=r)).catch(()=>{}).then(()=>im)); } return imgCache.get(src); }
+function preClip(src){ if(!src) return Promise.resolve(null); if(!clipCache.has(src)){ clipCache.set(src,fetch(src).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(()=>null)); } return clipCache.get(src); }
+function ready(p,ms){ return Promise.race([p,new Promise(r=>setTimeout(()=>r(undefined),ms))]); }
+function warm(v){ // preload what the buyer is most likely to open next
+  let ran=false; const idle=f=>{ const once=()=>{ if(!ran){ ran=true; f(); } }; if(window.requestIdleCallback) requestIdleCallback(once,{timeout:400}); setTimeout(once,600); };   // idle time if the browser offers it, a plain timer regardless
+  idle(()=>{
+    if(v==="ext"){ ["g","f"].forEach(f=>{ preImg(imgOf(f)); preClip(clipFor("ext",f)); }); }
+    else if(PLAN[v]){ const other=v==="g"?"f":"g"; preImg(imgOf(other)); preClip(clipFor("ext",v));
+      const ks=Object.keys(ROOMS).filter(k=>ROOMS[k].f===v);
+      ks.forEach(k=>{ if(ROOMS[k].fly) preClip(clipFor(v,k)); }); ks.forEach(k=>preImg(imgOf(k)));
+      ks.reduce((p,k)=>p.then(()=>view.id===v?preImg(panoOf(k)):null),Promise.resolve()); }   // 360 photos one at a time, so they never crowd out a transition
+    else { const R=ROOMS[v]; preClip(clipFor(R.f,v)); linksOf(v).forEach(k=>{ preImg(imgOf(k)); preClip(clipFor(v,k)); }); preImg(imgOf(R.f));
+      linksOf(v).reduce((p,k)=>p.then(()=>view.id===v?preImg(panoOf(k)):null),Promise.resolve()); }
+  });
+}
+
+/* ---------- layer helpers ---------- */
+async function setBack(src){ await ready(preImg(src),10000); back.src=src; if(back.decode){ try{ await ready(back.decode(),5000); }catch(_){} } }   // bounded, so a stalled image can never leave the tour stuck mid-move
+function swap(){ const t=front; front=back; back=t; front.style.zIndex=2; back.style.zIndex=1; }
+function clearAnim(el){ el.getAnimations().forEach(a=>a.cancel()); el.style.transform=""; el.style.transformOrigin=""; }
+// cross-dissolve with optional scale moves on each layer
+async function dissolve(src,o){
+  o=Object.assign({dur:800,outFrom:1,outTo:1,inFrom:1,inTo:1,origin:"50% 50%",inOrigin:"50% 50%",inDelay:0},o||{});
+  if(reduce){ o.outTo=o.outFrom=1; o.inFrom=o.inTo; o.dur=Math.min(o.dur,400); o.inDelay=0; }
+  await setBack(src);
+  const out=front, inn=back; clearAnim(out); clearAnim(inn);
+  out.style.transformOrigin=o.origin; inn.style.transformOrigin=o.inOrigin; inn.style.zIndex=3;
+  const ease="cubic-bezier(.45,.05,.2,1)";
+  const a=out.animate([{transform:"scale("+o.outFrom+")"},{transform:"scale("+o.outTo+")"}],{duration:o.dur,easing:ease,fill:"forwards"});
+  const b=inn.animate([{transform:"scale("+o.inFrom+")",opacity:0},{transform:"scale("+o.inTo+")",opacity:1}],{duration:o.dur-o.inDelay,delay:o.inDelay,easing:ease,fill:"forwards"});
+  await Promise.all([a.finished,b.finished]).catch(()=>{});
+  inn.style.opacity=1; out.style.opacity=0; clearAnim(out); clearAnim(inn); swap();
+}
+// play real footage over the stills; the destination still is swapped in underneath while it plays
+// pose (optional) puts the 360 view, already in its arrival pose, under the footage instead of the still; the footage then dissolves into it.
+// z (optional) is the pan zoom the still should sit at. Resolves "pano" or "still" (what is now showing), or false if the footage never appeared.
+async function playClip(url,src,pose,z){
+  await setBack(src); if(lostCover&&!goRoom){ await lostCover; await setBack(src); }
+  return new Promise(res=>{
+    let done=false, shown=false, swapped=null, guard=0, watch=0;
+    const onRs=()=>{ if(pose&&Math.abs(f0()-fc())>1) finish(); };   // the screen changed shape: the footage can no longer end on the 360 view's frame, so it is cut short with a dissolve
+    addEventListener("resize",onRs);
+    const under=()=>swapped||(swapped=(async()=>{
+      if(pose&&glOK()&&await pose()&&glOK()){ panoShow(); front.style.opacity=0; return "pano"; }
+      if(lostCover){ await lostCover; if(goRoom) return "still"; await setBack(src); }   // context lost: the room's still is already in place (or, leaving a room, its still stood in and the destination picture is set again)
+      panoHide(); { const q=Array.isArray(z)?z:[z||1,0,0]; setPan(q[0],q[1],q[2]); } back.style.opacity=1; front.style.opacity=0; swap(); return "still"; })());
+    const finish=async()=>{ if(done) return; done=true; vid.onended=vid.onerror=null; clearTimeout(guard); clearTimeout(watch); removeEventListener("resize",onRs);
+      if(!shown){ try{vid.pause()}catch(_){} return res(false); }
+      let r=await under();   // the footage dissolves into what is underneath; finished only when it is fully gone
+      if(r==="pano"&&lostMove){ await lostCover; r="still"; }
+      const zs=r==="still"&&!Array.isArray(z)?zoom:1;   // a room still sits slightly zoomed: the footage eases to the same scale as it fades, so the two stay in register
+      const a=vid.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale("+zs+")"}],{duration:reduce?1:600,easing:"ease",fill:"forwards"});
+      if(r==="pano") onLostFade=()=>{ vid.animate([{transform:"scale(1)"},{transform:"scale(1.07)"}],{duration:250,easing:"ease",fill:"forwards"}); };   // lost during this fade: the footage eases onto the still's scale
+      await a.finished.catch(()=>{}); onLostFade=null;
+      vid.style.transition="none"; vid.classList.remove("on"); void vid.offsetWidth; vid.style.transition=""; vid.getAnimations().forEach(x=>x.cancel());
+      try{vid.pause()}catch(_){} res(r); };
+    vid.onended=finish; vid.onerror=finish;
+    vid.src=url; vid.currentTime=0;
+    const show=()=>{ if(done) return; shown=true; vid.classList.add("on"); setTimeout(under,160); };
+    const p=vid.play();
+    if(vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(show);
+    vid.addEventListener("playing",()=>setTimeout(()=>{ if(!shown&&!done&&!vid.paused&&vid.currentTime>0) show(); },vid.requestVideoFrameCallback?300:0),{once:true});   // if no frame callback arrives, the footage is still shown rather than played unseen
+    if(p&&p.catch) p.catch(finish);
+    watch=setTimeout(()=>{ if(!shown) finish(); },2500);   // footage that never appeared is abandoned, not left playing out of sight
+    guard=setTimeout(finish,9000); // never leave the buyer stuck
+  });
+}
+
+/* ---------- overlays ---------- */
+function rectStyle(r){ return "left:"+(r[0]*100)+"%;top:"+(r[1]*100)+"%;width:"+((r[2]-r[0])*100)+"%;height:"+((r[3]-r[1])*100)+"%"; }
+function buildPlan(f){
+  let h="";
+  Object.keys(ROOMS).filter(k=>ROOMS[k].f===f).forEach(k=>{ const R=ROOMS[k]; h+='<button class="room go hit'+(R.sm?" sm":"")+'" data-room="'+k+'" style="'+rectStyle(R.r)+'" aria-label="'+R.n+'"><b>'+(R.s||R.n)+'</b></button>'; });
+  LABELS[f].forEach(L=>{ h+='<div class="room na'+(L.sm?" sm":"")+'" style="'+rectStyle(L.r)+'"><b>'+L.n+'</b></div>'; });
+  ovPlan.innerHTML=h;
+}
+function setInfo(v){
+  const row=$("#infoRow");
+  if(PLAN[v]){ $("#infoK").textContent="Shoreline House"; $("#infoH").textContent=PLAN[v].name; row.innerHTML='<span class="to">Select a room to step inside</span>'; }
+  else{ const R=ROOMS[v]; $("#infoK").textContent=R.o?"Outside":PLAN[R.f].name; $("#infoH").textContent=R.n;
+    row.innerHTML='<button class="pill back" data-to="'+R.f+'"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H3M7 4L3 8l4 4"/></svg>Back to floor plan</button>'+
+      linksOf(v).map(k=>'<button class="pill" data-to="'+k+'">'+(ROOMS[k].s||ROOMS[k].n)+'</button>').join(""); }
+}
+function chrome(v){
+  arrive.classList.toggle("on",v==="arrive");
+  floors.classList.toggle("on",v==="ext");
+  ovFloors.classList.toggle("on",v==="ext");
+  ovPlan.classList.toggle("on",!!PLAN[v]);
+  ovRoom.classList.toggle("on",!!ROOMS[v]);
+  info.classList.toggle("on",!!PLAN[v]||!!ROOMS[v]);
+  nav.classList.toggle("on",v!=="arrive");
+  const cur=v==="ext"?"ext":PLAN[v]?v:ROOMS[v]?ROOMS[v].f:"";
+  nav.querySelectorAll("button").forEach(b=>b.classList.toggle("cur",b.dataset.go===cur));
+}
+function hideChrome(){ [arrive,floors,ovFloors,ovPlan,ovRoom,ovPano,info,hint].forEach(e=>e.classList.remove("on")); }
+
+/* ---------- navigation ---------- */
+let view={id:"arrive"}, busy=true;
+const center = r => ((r[0]+r[2])/2*100)+"% "+((r[1]+r[3])/2*100)+"%";
+async function go(to){
+  if(busy) return; const from=view.id==="arrive"?"ext":view.id; if(to===from && view.id!=="arrive") return;
+  busy=true; dropPointers(); lostMove=false; lostCover=null; goRoom=null; staged=false;
+  let wasPano=P.on; P.on=false; P.vy=P.vp=0;
+  const fromRoom=ROOMS[from], toRoom=ROOMS[to];
+  // the 360 photo of the room being entered must be in hand before the move starts, so the move always ends on the 360 view itself.
+  // Nothing has changed on screen yet, so cancelling the wait simply hands the view back.
+  let canPano=false;
+  if(gl&&toRoom){ const r=await panoReady(to);
+    if(r==="cancel"){ if(lostMove){ await lostCover; lostCover=null; } else P.on=wasPano; busy=false; return; }
+    canPano=r===true&&glOK(); }
+  if(lostMove){ await lostCover; lostCover=null; wasPano=false; }   // lost while waiting: the room being left is already a still, and the move carries on from that
+  goRoom=canPano?to:null;
+  hideChrome();
+  if(!wasPano&&from!=="ext"&&(zoom!==1||px||py)){ setPan(1,0,0,"quick"); await sleep(390); } else if(wasPano){ pan.classList.remove("ease","quick"); zoom=1; px=py=0; applyPan(); }
+  pan.classList.remove("ease","quick");
+  const src=imgOf(to);
+  const stillZ=toRoom&&!canPano?1.07:0;   // no WebGL, or the photo failed: the room is a still, shown slightly zoomed so it can be dragged
+  // room footage is cut to the 16:9 still; where the 360 view is wider than that (portrait, 4:3) it could not end on the same frame, so those screens
+  // move without footage. A room shown as a still sits at a different scale from the footage, so it moves without footage too.
+  const url=reduce||((fromRoom||toRoom)&&Math.abs(f0()-fc())>1)||(toRoom&&!canPano)?null:clipFor(from,to);
+  const u=url?await ready(preClip(url),1500):null;
+  if(from==="ext"){ // footage starts on the closer exterior view: move in to exactly that framing first; without footage, back to the full frame
+    if(u){ const c=extClose(); if(Math.abs(zoom-c[0])>.01||Math.abs(px-c[1])>1||Math.abs(py-c[2])>1){ setPan(c[0],c[1],c[2],reduce?"":"mid"); await sleep(reduce?0:920); } }
+    else if(zoom!==1||px||py){ setPan(1,0,0,"quick"); await sleep(390); }
+    pan.classList.remove("ease","quick","mid"); }
+  // room → room: the camera turns to centre the doorway that leads there, and the next room appears facing exactly the same way, so the heading
+  // carries across the cut. With no doorway marked for that room, the bearing from this standing spot to the next one is used instead.
+  let heading=null;
+  if(fromRoom&&toRoom){ const h=wasPano&&P.hs.find(s=>s.to===to); heading=h?Math.atan2(h.d[1],h.d[0])/D2R:Math.atan2(-(toRoom.e[1]-fromRoom.e[1]),toRoom.e[0]-fromRoom.e[0])/D2R; heading=(heading%360+360)%360; }
+  if(wasPano&&fromRoom&&glOK()){ const h=P.hs.find(s=>s.to===to); if(u&&fromRoom.vy!=null) await turnTo(fromRoom.vy); else if(heading!=null) await turnTo(heading); else if(h) await faceTo(h.d); }
+  const inYaw=toRoom?(wasPano&&heading!=null?heading:toRoom.yaw):0;
+  if(lostCover&&!goRoom) await lostCover;   // lost during the turn out of a room: its still has taken over, and the move leaves from that
+  let played=false;
+  if(u){ await ready(preImg(src),4000); played=await playClip(u,src,canPano?()=>panoStage(to,toRoom.vy):null,to==="ext"?extClose():toRoom?1.07:0); }
+  if(!played&&from==="ext"&&(zoom!==1||px||py)){ setPan(1,0,0,"quick"); await sleep(390); pan.classList.remove("quick"); }   // footage did not appear: back to the full frame for the plain move
+  let live=played==="pano";
+  if(!played&&canPano&&glOK()){
+    if(wasPano)          live=await panoSwap(to,inYaw,{dur:1050,outTo:1.7,inFrom:1.1});                                        // room → room: walk toward the doorway
+    else if(PLAN[from])  live=await panoIn(to,toRoom.yaw,{dur:1250,outTo:4.2,origin:center(toRoom.r),inFrom:1.14,inDelay:380});     // plan → room
+    else                 live=await panoIn(to,toRoom.yaw,{dur:1050,outTo:1.3,origin:"50% 55%",inFrom:1.1,inDelay:200});
+  }
+  if(lostCover&&!goRoom) await lostCover;
+  const wp=wasPano&&glOK(); if(wasPano&&!wp) panoHide();   // a lost context leaves nothing to fade from
+  if(!(goRoom&&lostMove)&&!played&&!live){
+    if(wp){
+      if(toRoom)        await panoOut(src,{dur:1050,outTo:1.7,inFrom:1.1*(stillZ||1),inTo:stillZ||1});                                   // room → room: walk toward the doorway
+      else if(PLAN[to]) await panoOut(src,{dur:1250,outTo:1.12,inFrom:4.2,inOrigin:center(fromRoom.r)});      // room → plan: rise back out of the room
+      else              await panoOut(src,{dur:1000,outTo:1.3,inFrom:1.08});
+    }
+    else if(PLAN[from]&&toRoom)       await dissolve(src,{dur:1250,outTo:4.2,origin:center(toRoom.r),inFrom:1.14*(stillZ||1),inTo:stillZ||1,inDelay:380});          // plan → room
+    else if(fromRoom&&PLAN[to])  await dissolve(src,{dur:1250,outTo:1.14,inFrom:4.2,inOrigin:center(fromRoom.r)});                   // room → plan
+    else if(fromRoom&&toRoom)    await dissolve(src,{dur:1050,outTo:1.3,origin:"50% 55%",inFrom:1.1*(stillZ||1),inTo:stillZ||1,inDelay:200});                     // room → room
+    else if(from==="ext"&&PLAN[to]) await dissolve(src,{dur:1300,outTo:1.25,origin:"50% 20%",inFrom:1.12,inDelay:300});
+    else if(PLAN[from]&&to==="ext") await dissolve(src,{dur:1300,outTo:1.12,inFrom:1.25,inOrigin:"50% 20%"});
+    else await dissolve(src,{dur:850});
+    if(stillZ) setPan(stillZ,0,0);   // same picture: the still finished its move at this scale
+  }
+  if(goRoom&&lostMove){ live=false; await (lostCover||(lostCover=toStill(to))); }   // the graphics context was lost on the way in: finish on the room's still, even if it has since come back
+  if(live&&(!gl||P.key!==to)){ live=false; await toStill(to); }                    // never switch on a 360 view that is not holding this room's picture
+  goRoom=null; lostCover=null;
+  if(!live) panoHide();
+  view={id:to,room:!!ROOMS[to]};
+  if(PLAN[to]){ buildPlan(to); setInfo(to); }
+  if(ROOMS[to]) setInfo(to);
+  chrome(to); warm(to);
+  if(to==="ext") setPan(extMin(),0,0,reduce?"":"ease");   // settle back to the whole house in frame
+  if(live) panoLive();               // already on screen in its final pose: only the controls switch on
+  busy=false;
+  if(toRoom&&!live) roomHint();
+}
+
+/* ---------- wiring ---------- */
+$("#enter").addEventListener("click",()=>{ if(busy) return; view={id:"ext"}; chrome("ext"); });
+function hot(f,on){ document.querySelectorAll('.band[data-f="'+f+'"],.card[data-f="'+f+'"]').forEach(e=>e.classList.toggle("hot",on)); }
+document.querySelectorAll(".band,.card").forEach(el=>{
+  el.addEventListener("pointerenter",()=>hot(el.dataset.f,true));
+  el.addEventListener("pointerleave",()=>hot(el.dataset.f,false));
+  el.addEventListener("click",async()=>{ if(busy||moved) return; const f=el.dataset.f; hot(f,true); await sleep(320); hot(f,false); go(f); });
+});
+ovPlan.addEventListener("click",e=>{ const b=e.target.closest("[data-room]"); if(b&&!moved) go(b.dataset.room); });
+function dest(t){ return t&&t[0]==="@" ? t.slice(1) : t; }
+ovPano.addEventListener("click",e=>{ const b=e.target.closest("[data-to]"); if(b&&!moved) go(b.dataset.to); });
+info.addEventListener("click",e=>{ const b=e.target.closest("[data-to]"); if(!b) return; if(cancelWait) return cancelWait(); if(!moved&&!drag) go(dest(b.dataset.to)); });
+nav.addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(!b) return; if(cancelWait) return cancelWait(); if(!moved&&!drag) go(b.dataset.go); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&cancelWait) return cancelWait(); if(e.key==="Escape"&&view.room) go(ROOMS[view.id].f); if(e.key==="Enter"&&view.id==="arrive") $("#enter").click(); });
+
+/* ---------- start ---------- */
+layout();
+(async()=>{
+  await ready(preImg(imgOf("ext")),15000);
+  front.src=imgOf("ext"); setPan(extMin(),0,0); front.style.opacity=1; front.style.zIndex=2; back.style.zIndex=1;
+  if(!reduce) front.animate([{transform:"scale(1.07)"},{transform:"scale(1)"}],{duration:2600,easing:"cubic-bezier(.2,.6,.2,1)"});
+  $("#splash").classList.add("off");
+  await sleep(500); chrome("arrive"); busy=false; warm("ext");
+})();
+</script>
+</body>
+</html>

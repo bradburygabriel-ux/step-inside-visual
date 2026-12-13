@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step Inside Visual — Interactive 3D walkthroughs from your floor plans</title>
+<meta name="description" content="Step Inside Visual turns floor plans into photoreal, interactive 3D walkthroughs for property developers and real estate agents, Australia-wide.">
+<meta property="og:title" content="Step Inside Visual — Step inside before it's built">
+<meta property="og:description" content="Photoreal, interactive 3D walkthroughs built from your floor plans. Australia-wide.">
+<meta property="og:image" content="img/shoreline-exterior.jpg">
+<meta name="theme-color" content="#f3ebe1">
+<link rel="icon" href="img/logo-dark-transparent.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/lenis/lenis.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#tours">Skip to the tours</a>
+
+<div class="loader" aria-hidden="true"><img src="img/logo-dark-transparent.png" alt=""></div>
+
+<header class="nav" id="nav">
+  <a class="nav-logo" href="#top" aria-label="Step Inside Visual, back to top">
+    <img class="logo-light" src="img/logo-white-transparent.png" alt="Step Inside Visual" width="715" height="305">
+    <img class="logo-dark" src="img/logo-dark-transparent.png" alt="" width="715" height="305">
+  </a>
+  <nav class="nav-links" id="menu" aria-label="Main">
+    <a href="#tours">Tours</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who it's for</a>
+    <a href="#reels">Reels</a>
+    <a href="#studio">Studio work</a>
+  </nav>
+  <a class="btn btn-accent nav-cta" href="#contact">Book a walkthrough</a>
+  <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span><span></span></button>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-media"><img src="img/shoreline-exterior.jpg" alt="Shoreline House, a two-storey beach house in dark timber and sandstone among coastal dunes" fetchpriority="high"></div>
+  <div class="hero-shade"></div>
+  <div class="wrap hero-inner">
+    <p class="eyebrow light">Interactive 3D walkthroughs · Australia-wide</p>
+    <h1 class="hero-title" aria-label="Step inside before it's built.">Step inside<br>before it's built.</h1>
+    <p class="hero-sub">We turn floor plans into photoreal, interactive walkthroughs of homes for sale. Buyers explore every room in 360° on a phone, tablet or laptop.</p>
+    <div class="hero-actions">
+      <a class="btn btn-accent" href="#tours">Play a tour <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="#contact">Book a walkthrough</a>
+    </div>
+  </div>
+  <div class="hero-foot wrap">
+    <span>For developers selling off-the-plan</span>
+    <span>For real estate agents</span>
+    <span class="scroll-hint">Scroll</span>
+  </div>
+</section>
+
+<section class="statement">
+  <div class="wrap">
+    <p class="eyebrow">What we do</p>
+    <h2 class="statement-text" id="statement">Buyers don't want brochures. They want to walk through.</h2>
+    <div class="statement-cols">
+      <p>Step Inside Visual builds your home from the plans, room by room, then hands buyers the keys. They pick a floor, tap a room, drag to look around and walk through the doorways.</p>
+      <p>No app, no headset. One link that opens on any phone, tablet or laptop, and can be saved and shared with family.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tours" id="tours">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Play the tours</p>
+      <h2>Two homes you can walk through right now.</h2>
+    </div>
+
+    <article class="tour">
+      <button class="tour-media" data-tour="tours/banksia/index.html" data-title="Banksia House" aria-label="Play the Banksia House tour">
+        <img src="img/banksia-exterior.jpg" alt="Banksia House, a two-storey family home with timber and white render" loading="lazy">
+        <span class="play"><i aria-hidden="true"></i>Play the tour</span>
+      </button>
+      <div class="tour-body">
+        <p class="tag">Demonstration home</p>
+        <h3>Banksia House</h3>
+        <p>A two-storey family home. Start at the street, open either floor plan and wander from the kitchen to the alfresco.</p>
+        <ul class="facts">
+          <li><b>20</b> rooms in 360°</li>
+          <li><b>2</b> floor plans</li>
+          <li>Zoomable exterior</li>
+        </ul>
+        <div class="tour-actions">
+          <button class="btn btn-dark" data-tour="tours/banksia/index.html" data-title="Banksia House">Play Banksia House <span class="arrow" aria-hidden="true">→</span></button>
+          <a class="link" href="tours/banksia/index.html" target="_blank" rel="noopener">Open full screen</a>
+        </div>
+        <div class="thumbs">
+          <img src="img/banksia-living.jpg" alt="Banksia House living room" loading="lazy">
+          <img src="img/banksia-kitchen.jpg" alt="Banksia House kitchen" loading="lazy">
+          <img src="img/banksia-master.jpg" alt="Banksia House main bedroom" loading="lazy">
+        </div>
+      </div>
+    </article>
+
+    <article class="tour flip">
+      <button class="tour-media" data-tour="tours/shoreline/index.html" data-title="Shoreline House" aria-label="Play the Shoreline House tour">
+        <img src="img/shoreline-rear-pool.jpg" alt="Shoreline House from the rear, with terrace and lap pool facing the dunes" loading="lazy">
+        <span class="play"><i aria-hidden="true"></i>Play the tour</span>
+      </button>
+      <div class="tour-body">
+        <p class="tag">Demonstration home</p>
+        <h3>Shoreline House</h3>
+        <p>A two-storey beach house. Sandstone underfoot, timber overhead, and a walk that carries on outside to the terrace, lap pool and dunes.</p>
+        <ul class="facts">
+          <li><b>22</b> spots in 360°</li>
+          <li><b>16</b> rooms, <b>6</b> outdoors</li>
+          <li>Overhead plans</li>
+        </ul>
+        <div class="tour-actions">
+          <button class="btn btn-dark" data-tour="tours/shoreline/index.html" data-title="Shoreline House">Play Shoreline House <span class="arrow" aria-hidden="true">→</span></button>
+          <a class="link" href="tours/shoreline/index.html" target="_blank" rel="noopener">Open full screen</a>
+        </div>
+        <div class="thumbs">
+          <img src="img/shoreline-living.jpg" alt="Shoreline House living room" loading="lazy">
+          <img src="img/shoreline-rumpus.jpg" alt="Shoreline House rumpus room facing the pool" loading="lazy">
+          <img src="img/shoreline-master.jpg" alt="Shoreline House main bedroom" loading="lazy">
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow light">How it works</p>
+      <h2>From floor plan to front door in three steps.</h2>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <div class="step-img"><img src="img/banksia-plan-ground.jpg" alt="Overhead ground floor plan of Banksia House with tappable rooms" loading="lazy"></div>
+        <span class="num">01</span>
+        <h3>Send your floor plans</h3>
+        <p>You send the plans for the home. We work from them to model every room.</p>
+      </li>
+      <li class="step">
+        <div class="step-img"><img src="img/banksia-kitchen.jpg" alt="Kitchen and dining from the Banksia House tour" loading="lazy"></div>
+        <span class="num">02</span>
+        <h3>We build each room in 360°</h3>
+        <p>Photoreal rooms, linked by their doorways, with an overhead plan for every floor.</p>
+      </li>
+      <li class="step">
+        <div class="step-img"><img src="img/shoreline-living.jpg" alt="Living room from the Shoreline House tour" loading="lazy"></div>
+        <span class="num">03</span>
+        <h3>Share one link</h3>
+        <p>Buyers open the tour on any device, save it, and send it to the family.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="who" id="who">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Who it's for</p>
+      <h2>Built for the people selling the home.</h2>
+    </div>
+    <div class="who-grid">
+      <article class="who-card">
+        <div class="who-img"><img src="img/concept-apartments.jpg" alt="Concept visualisation of a boutique coastal apartment building" loading="lazy"></div>
+        <h3>Property developers</h3>
+        <p class="lead">Sell off-the-plan before a single brick is laid.</p>
+        <ul class="ticks">
+          <li>Buyers explore every room in 3D, even before it's built</li>
+          <li>Interstate and overseas buyers tour from anywhere</li>
+          <li>Buyers decide faster when they can feel the space</li>
+        </ul>
+      </article>
+      <article class="who-card">
+        <div class="who-img"><img src="img/concept-apt-living.jpg" alt="Concept visualisation of an apartment living room opening to a balcony with ocean view" loading="lazy"></div>
+        <h3>Real estate agents</h3>
+        <p class="lead">Get buyers who've already been inside.</p>
+        <ul class="ticks">
+          <li>An open home that never closes</li>
+          <li>One link to save and share with family</li>
+          <li>Works on a phone, straight from Instagram</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="reels" id="reels">
+  <div class="wrap reels-grid">
+    <div class="reels-copy">
+      <p class="eyebrow">Reels</p>
+      <h2>Slow down. Step inside.</h2>
+      <p>Each tour comes to life as a short film too. Tap a reel to play it with sound.</p>
+      <a class="btn btn-dark" href="https://www.instagram.com/stepinsidevisual/" target="_blank" rel="noopener">Follow @stepinsidevisual <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+    <button class="reel" aria-label="Play the Shoreline House reel">
+      <video src="video/shoreline.mp4" poster="img/reel-shoreline.jpg" playsinline preload="none" loop></video>
+      <span class="reel-name">Shoreline House</span>
+      <span class="reel-play" aria-hidden="true"></span>
+    </button>
+    <button class="reel" aria-label="Play the Banksia House reel">
+      <video src="video/banksia.mp4" poster="img/reel-banksia.jpg" playsinline preload="none" loop></video>
+      <span class="reel-name">Banksia House</span>
+      <span class="reel-play" aria-hidden="true"></span>
+    </button>
+  </div>
+</section>
+
+<section class="studio" id="studio">
+  <div class="wrap sec-head studio-head">
+    <div>
+      <p class="eyebrow light">Studio work</p>
+      <h2>Homes, townhouses and apartments from our studio.</h2>
+    </div>
+    <p class="studio-note">Concept pieces we've visualised to show the range, from a single room to a whole building. <span class="drag-hint">Drag or scroll →</span></p>
+  </div>
+  <div class="track-wrap">
+    <div class="track" id="track">
+      <figure class="work wide"><img src="img/concept-apartments.jpg" alt="Six-storey coastal apartment building with curved balconies" loading="lazy"><figcaption><b>Coastal apartments</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work tall"><img src="img/concept-apt-kitchen.jpg" alt="Apartment kitchen with stone island and oak joinery" loading="lazy"><figcaption><b>Apartment kitchen</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work wide"><img src="img/concept-townhouses.jpg" alt="Row of four two-storey townhouses with white brick and charcoal cladding" loading="lazy"><figcaption><b>Townhouse row</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work tall"><img src="img/concept-apt-bedroom.jpg" alt="Apartment main bedroom in linen and oak" loading="lazy"><figcaption><b>Apartment bedroom</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work wide"><img src="img/concept-courtyard.jpg" alt="Single-storey courtyard house in bushland with plunge pool" loading="lazy"><figcaption><b>Courtyard house</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work tall"><img src="img/concept-bathroom.jpg" alt="Travertine bathroom with freestanding stone bath" loading="lazy"><figcaption><b>Stone bathroom</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work wide"><img src="img/concept-terrace.jpg" alt="Penthouse roof terrace overlooking a harbour at dusk" loading="lazy"><figcaption><b>Penthouse terrace</b><span>Studio concept</span></figcaption></figure>
+      <figure class="work wide"><img src="img/shoreline-living.jpg" alt="Shoreline House living room" loading="lazy"><figcaption><b>Shoreline House</b><span>Demonstration home</span></figcaption></figure>
+      <figure class="work wide"><img src="img/banksia-exterior.jpg" alt="Banksia House exterior" loading="lazy"><figcaption><b>Banksia House</b><span>Demonstration home</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <p class="eyebrow">Book a walkthrough</p>
+    <h2 class="contact-title">Got a floor plan?<br>Let's open the front door.</h2>
+    <p class="contact-sub">Tell us about the home and we'll come back with a quote. We work with developers and agents Australia-wide.</p>
+    <div class="contact-actions">
+      <a class="btn btn-accent big" href="mailto:stepinsidevisual@gmail.com?subject=Book%20a%20walkthrough">stepinsidevisual@gmail.com <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-outline big" href="https://www.instagram.com/stepinsidevisual/" target="_blank" rel="noopener">@stepinsidevisual</a>
+    </div>
+    <p class="quip">The only thing we can't recreate is the open home sausage sizzle. Yet.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <img src="img/logo-dark-transparent.png" alt="Step Inside Visual" width="715" height="305" loading="lazy">
+    <nav aria-label="Footer">
+      <a href="#tours">Tours</a>
+      <a href="#how">How it works</a>
+      <a href="#studio">Studio work</a>
+      <a href="mailto:stepinsidevisual@gmail.com">Email</a>
+      <a href="https://www.instagram.com/stepinsidevisual/" target="_blank" rel="noopener">Instagram</a>
+    </nav>
+    <p class="small">© 2026 Step Inside Visual · Australia-wide<br>All images, tours and films on this site are artist's impressions. Banksia House and Shoreline House are demonstration homes, and studio work shows concept pieces, not client projects.</p>
+  </div>
+</footer>
+
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="Interactive tour" hidden>
+  <div class="player-bar">
+    <span class="player-title" id="playerTitle"></span>
+    <a class="player-open" id="playerOpen" href="#" target="_blank" rel="noopener">Open in new tab</a>
+    <button class="player-close" id="playerClose" aria-label="Close the tour">Close ✕</button>
+  </div>
+  <iframe id="playerFrame" title="Interactive tour" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+</div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
